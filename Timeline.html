@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Film Production Timeline & Script Board</title>
+  <style>
+    :root {
+      --bg-app: #0f1115;
+      --bg-panel: #161920;
+      --bg-card: #1d212b;
+      --bg-card-hover: #252a37;
+      --border: #2c3240;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --blue: #38bdf8;
+      --green: #34d399;
+      --purple: #a78bfa;
+      --danger: #ef4444;
+      --paper-bg: #fcfbf7;
+      --paper-text: #18181b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: #000;
+      font-weight: 800;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      padding: 4px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sync-status {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .status-dot.online {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .status-dot.local {
+      background: var(--accent);
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 7px 13px;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--bg-card-hover);
+      border-color: #475569;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #0f1115;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button.danger {
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    button.danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      flex: 1;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .timeline-sidebar {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .sidebar-header h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .timeline-track {
+      position: relative;
+      padding-left: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .timeline-track::before {
+      content: "";
+      position: absolute;
+      left: 8px;
+      top: 12px;
+      bottom: 12px;
+      width: 2px;
+      background: var(--border);
+    }
+
+    .timeline-item {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .timeline-item:hover {
+      background: var(--bg-card-hover);
+      transform: translateX(2px);
+    }
+
+    .timeline-item.active {
+      border-color: var(--accent);
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.12), var(--bg-card));
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .timeline-dot {
+      position: absolute;
+      left: -23px;
+      top: 20px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--bg-panel);
+      border: 2px solid var(--text-muted);
+      transition: all 0.18s ease;
+    }
+
+    .timeline-item.active .timeline-dot {
+      background: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .event-seq-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .event-card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .event-card-loc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .event-detail {
+      padding: 28px 34px;
+      overflow-y: auto;
+    }
+
+    .detail-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .detail-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .detail-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .detail-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .detail-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .section-block {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-bottom: 22px;
+    }
+
+    .section-block h3 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .flow-text {
+      font-size: 0.98rem;
+      line-height: 1.68;
+      color: #e2e8f0;
+      white-space: pre-line;
+    }
+
+    .members-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .member-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .member-role {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--blue);
+    }
+
+    .member-role.cast {
+      color: var(--purple);
+    }
+
+    .member-role.crew {
+      color: var(--green);
+    }
+
+    .member-name {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .member-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 11, 0.8);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 760px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-header {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .modal-header h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 22px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-footer {
+      padding: 14px 22px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card);
+    }
+
+    .screenplay-sheet {
+      background: var(--paper-bg);
+      color: var(--paper-text);
+      font-family: "Courier New", Courier, monospace;
+      padding: 36px 42px;
+      border-radius: 6px;
+      line-height: 1.5;
+      font-size: 0.96rem;
+      white-space: pre-wrap;
+      box-shadow: inset 0 0 0 1px #e4e4e7;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .form-row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    textarea,
+    select {
+      width: 100%;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-main);
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    textarea {
+      min-height: 95px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    textarea.script-input {
+      font-family: "Courier New", Courier, monospace;
+      min-height: 180px;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .member-editor-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 1fr 1fr auto;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    @media (max-width: 680px) {
+      .member-editor-row {
+        grid-template-columns: 1fr;
+        background: var(--bg-card);
+        padding: 10px;
+        border-radius: 8px;
+      }
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="brand-badge">Production Board</span>
+      <h1>Film Event Timeline &amp; Scripts</h1>
+    </div>
+
+    <div class="header-actions">
+      <div class="sync-status" id="syncStatus">
+        <span class="status-dot local" id="statusDot"></span>
+        <span id="statusText">Local Mode (Add Firebase config)</span>
+      </div>
+      <button class="primary" id="addEventBtn">+ Add Event</button>
+    </div>
+  </header>
+
+  <main>
+    <aside class="timeline-sidebar">
+      <div class="sidebar-header">
+        <h2>Event Sequence</h2>
+        <span id="eventCount" style="font-size: 0.78rem; color: var(--text-muted);">0 Events</span>
+      </div>
+      <div class="timeline-track" id="timelineList"></div>
+    </aside>
+
+    <section class="event-detail" id="eventDetailPanel"></section>
+  </main>
+
+  <!-- Script Viewer Modal -->
+  <div class="modal-backdrop" id="scriptModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="scriptModalTitle">Scene Script</h3>
+        <button id="closeScriptModalBtn">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="screenplay-sheet" id="scriptContent"></div>
+      </div>
+      <div class="modal-footer">
+        <div style="display: flex; gap: 8px;">
+          <button id="prevScriptBtn">&larr; Previous Event</button>
+          <button id="nextScriptBtn">Next Event &rarr;</button>
+        </div>
+        <button class="primary" id="copyScriptBtn">Copy Script</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Event Modal -->
+  <div class="modal-backdrop" id="editorModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="editorModalTitle">Edit Event</h3>
+        <button id="closeEditorModalBtn">Cancel</button>
+      </div>
+      <div class="modal-body">
+        <form id="eventForm" class="form-grid">
+          <div class="form-row-2">
+            <div>
+              <label for="fLabel">Event Label / Scene Code</label>
+              <input type="text" id="fLabel" placeholder="e.g., Event 01 • Opening" required />
+            </div>
+            <div>
+              <label for="fLocation">Location / Set</label>
+              <input type="text" id="fLocation" placeholder="e.g., Rooftop Garden" required />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div>
+              <label for="fTitle">Event Title</label>
+              <input type="text" id="fTitle" placeholder="e.g., The Confrontation" required />
+            </div>
+            <div>
+              <label for="fCamera">Camera / Shot Notes</label>
+              <input type="text" id="fCamera" placeholder="e.g., Wide establishing + Handheld close-up" />
+            </div>
+          </div>
+
+          <div>
+            <label for="fFlow">How the Event Goes (Blocking &amp; Action)</label>
+            <textarea id="fFlow" placeholder="Describe how the event starts, actor movements, camera cues, and how it transitions out..." required></textarea>
+          </div>
+
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <label style="margin: 0;">Assigned Members &amp; Roles</label>
+              <button type="button" id="addMemberRowBtn" style="padding: 4px 10px; font-size: 0.76rem;">+ Add Member</button>
+            </div>
+            <div id="membersEditorContainer"></div>
+          </div>
+
+          <div>
+            <label for="fScript">Event Script</label>
+            <textarea id="fScript" class="script-input" placeholder="INT. LOCATION - DAY&#10;&#10;Action line...&#10;&#10;                    CHARACTER&#10;          Dialogue goes here."></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="danger" id="deleteEventBtn">Delete Event</button>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" id="cancelEditorBtn">Cancel</button>
+          <button type="submit" form="eventForm" class="primary">Save Event</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-database.js";
+
+    // =========================================================================
+    // 1. PASTE YOUR FIREBASE CONFIG HERE
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    // Change this ID if you ever start a second film project on the same database
+    const PROJECT_ID = "default-film";
+    const STORAGE_KEY = `film_timeline_cache_${PROJECT_ID}`;
+
+    const defaultEvents = [
+      {
+        id: "evt-1",
+        label: "Event 01 • Opening",
+        title: "The Empty Diner",
+        location: "INT. RETRO DINER",
+        camera: "35mm Dolly Push-In, Warm Tungsten",
+        flow: "1. Camera starts wide on the rain-streaked diner window and slowly dollies toward Booth 4.\n2. Maya nervously taps her coffee mug while checking the front door.\n3. Bell above the door chimes; Leo enters, shaking off his wet coat, and sits across from her without speaking.",
+        members: [
+          { type: "Cast", role: "Maya", name: "Elena Cruz", note: "Lead — Booth 4" },
+          { type: "Cast", role: "Leo", name: "Marco Reyes", note: "Lead — Enters from door" },
+          { type: "Crew", role: "Director", name: "Samira Vance", note: "Monitor & pacing" },
+          { type: "Crew", role: "DOP / Camera", name: "Devon Park", note: "Dolly track operator" },
+          { type: "Crew", role: "Sound", name: "Tariq Ali", note: "Boom overhead + lavs" }
+        ],
+        script: `INT. RETRO DINER - NIGHT
+
+Rain lashes against the neon-lit glass. The diner is nearly empty.
+
+MAYA (20s) sits in Booth 4, turning a porcelain coffee mug in slow circles. She glances up every time headlights sweep past.
+
+The brass bell over the entrance CHIMES.
+
+LEO (20s) steps inside, drenched, holding a brown manila envelope against his chest. He spots Maya and walks over.
+
+                    MAYA
+          You weren't supposed to come
+          here directly.
+
+                    LEO
+          I didn't have a choice. Look at
+          the second page.
+
+Leo slides the envelope across the laminated table.`
+      },
+      {
+        id: "evt-2",
+        label: "Event 02 • Rising Tension",
+        title: "Alleyway Hand-Off",
+        location: "EXT. BACK ALLEY",
+        camera: "Handheld 50mm, High-Contrast Streetlight",
+        flow: "1. Maya and Leo exit the diner's rear steel door into the narrow alley.\n2. Camera tracks behind them handheld as they walk briskly toward the main street.\n3. A shadowy figure blocks the alley exit; Leo steps in front of Maya and hides the envelope inside his jacket.",
+        members: [
+          { type: "Cast", role: "Maya", name: "Elena Cruz", note: "Follows Leo out back door" },
+          { type: "Cast", role: "Leo", name: "Marco Reyes", note: "Protects envelope" },
+          { type: "Cast", role: "The Watcher", name: "Jules Navarro", note: "Enters from street corner" },
+          { type: "Crew", role: "DOP / Camera", name: "Devon Park", note: "Handheld follow shot" },
+          { type: "Crew", role: "Gaffer", name: "Nadia Lim", note: "Backlight rim setup" }
+        ],
+        script: `EXT. BACK ALLEY - NIGHT
+
+The heavy steel door clicks shut behind Maya and Leo. Steam rises from a nearby vent.
+
+                    MAYA
+          My car is two blocks east. If we
+          cut through the market—
+
+Footsteps echo off the brick walls. At the far mouth of the alley, THE WATCHER steps into the glow of a streetlamp.
+
+                    LEO
+              (whispering)
+          Stay behind me. Don't run until
+          I say so.
+
+                    THE WATCHER
+          That envelope belongs to the
+          archive, Leo.`
+      },
+      {
+        id: "evt-3",
+        label: "Event 03 • Climax",
+        title: "Rooftop Signal",
+        location: "EXT. APARTMENT ROOFTOP",
+        camera: "Wide Drone Pull-Back + Tight Over-the-Shoulder",
+        flow: "1. Maya reaches the rooftop edge out of breath and opens the metal relay box.\n2. She connects the drive from the envelope while Leo holds the stairwell door shut.\n3. Once the green transmission LED lights up, camera pulls back into a wide skyline shot.",
+        members: [
+          { type: "Cast", role: "Maya", name: "Elena Cruz", note: "Operates relay box" },
+          { type: "Cast", role: "Leo", name: "Marco Reyes", note: "Holds stairwell door" },
+          { type: "Crew", role: "Director", name: "Samira Vance", note: "Coordinates cues" },
+          { type: "Crew", role: "Drone / Cam B", name: "Chris Sato", note: "Final wide reveal" }
+        ],
+        script: `EXT. APARTMENT ROOFTOP - DAWN
+
+First light breaks over the city skyline.
+
+Maya drops to her knees beside the antenna relay box, prying the latch open with trembling hands. Behind her, Leo braces his shoulder against the rattling stairwell door.
+
+                    LEO
+          Tell me it's uploading!
+
+Maya plugs the silver drive into the terminal. A progress bar flickers onto the small screen—98%... 99%...
+
+A solid GREEN LIGHT illuminates her face.
+
+                    MAYA
+          It's out. Everyone has it now.`
+      }
+    ];
+
+    let events = [];
+    let selectedEventId = null;
+    let editingEventId = null;
+    let dbRef = null;
+    let firebaseEnabled = false;
+    let suppressNextRemoteRender = false;
+
+    // DOM References
+    const timelineList = document.getElementById("timelineList");
+    const eventDetailPanel = document.getElementById("eventDetailPanel");
+    const eventCount = document.getElementById("eventCount");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const toastEl = document.getElementById("toast");
+
+    const scriptModal = document.getElementById("scriptModal");
+    const scriptModalTitle = document.getElementById("scriptModalTitle");
+    const scriptContent = document.getElementById("scriptContent");
+    const editorModal = document.getElementById("editorModal");
+    const editorModalTitle = document.getElementById("editorModalTitle");
+    const membersEditorContainer = document.getElementById("membersEditorContainer");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastEl._timer);
+      toastEl._timer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+
+    function setSyncIndicator(state, label) {
+      statusDot.classList.remove("online", "local");
+      if (state === "online") {
+        statusDot.classList.add("online");
+      } else {
+        statusDot.classList.add("local");
+      }
+      statusText.textContent = label;
+    }
+
+    // Save changes to Firebase (if configured) and localStorage
+    async function persistChanges(actionLabel = "Saved") {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+
+      if (firebaseEnabled && dbRef) {
+        try {
+          suppressNextRemoteRender = true;
+          await set(dbRef, {
+            updatedAt: new Date().toISOString(),
+            events: events
+          });
+          setSyncIndicator("online", "Synced to Firebase");
+          showToast(`${actionLabel} to Firebase`);
+          return;
+        } catch (err) {
+          console.error("Firebase write error:", err);
+          suppressNextRemoteRender = false;
+          setSyncIndicator("local", "Firebase error — saved locally");
+          showToast(`${actionLabel} locally (check Firebase rules)`);
+          return;
+        }
+      }
+
+      showToast(`${actionLabel} in browser`);
+    }
+
+    // Render Timeline & Active Event
+    function render() {
+      eventCount.textContent = `${events.length} Event${events.length === 1 ? "" : "s"}`;
+      timelineList.innerHTML = "";
+
+      if (events.length === 0) {
+        timelineList.innerHTML = `<p style="color: var(--text-muted); font-size: 0.85rem;">No events yet. Click "+ Add Event" to create one.</p>`;
+        eventDetailPanel.innerHTML = `
+          <div class="empty-state">
+            <h2>No Events on the Timeline</h2>
+            <p style="margin: 10px 0 18px;">Add your first scene or production event to get started.</p>
+            <button class="primary" id="emptyAddBtn">+ Add First Event</button>
+          </div>
+        `;
+        document.getElementById("emptyAddBtn")?.addEventListener("click", () => openEditor(null));
+        return;
+      }
+
+      if (!events.some(e => e.id === selectedEventId)) {
+        selectedEventId = events[0].id;
+      }
+
+      events.forEach((ev, index) => {
+        const item = document.createElement("div");
+        item.className = "timeline-item" + (ev.id === selectedEventId ? " active" : "");
+        item.innerHTML = `
+          <span class="timeline-dot"></span>
+          <div class="event-seq-badge">${escapeHtml(ev.label || `Event ${index + 1}`)}</div>
+          <div class="event-card-title">${escapeHtml(ev.title)}</div>
+          <div class="event-card-loc">${escapeHtml(ev.location || "Location TBD")}</div>
+        `;
+        item.addEventListener("click", () => {
+          selectedEventId = ev.id;
+          render();
+        });
+        timelineList.appendChild(item);
+      });
+
+      const active = events.find(e => e.id === selectedEventId);
+      const activeIndex = events.findIndex(e => e.id === selectedEventId);
+
+      const membersHtml = (active.members && active.members.length > 0)
+        ? active.members.map(m => {
+            const typeClass = m.type === "Cast" ? "cast" : "crew";
+            return `
+              <div class="member-card">
+                <span class="member-role ${typeClass}">${escapeHtml(m.type)} • ${escapeHtml(m.role)}</span>
+                <span class="member-name">${escapeHtml(m.name)}</span>
+                ${m.note ? `<span class="member-note">${escapeHtml(m.note)}</span>` : ""}
+              </div>
+            `;
+          }).join("")
+        : `<p style="color: var(--text-muted); font-size: 0.9rem;">No members assigned to this event yet.</p>`;
+
+      eventDetailPanel.innerHTML = `
+        <div class="detail-top-bar">
+          <div>
+            <span class="detail-tag">${escapeHtml(active.label || `Event ${activeIndex + 1}`)}</span>
+            <h2 class="detail-title">${escapeHtml(active.title)}</h2>
+            <div class="detail-meta">
+              <span><strong>Location:</strong> ${escapeHtml(active.location || "TBD")}</span>
+              ${active.camera ? `<span><strong>Camera:</strong> ${escapeHtml(active.camera)}</span>` : ""}
+            </div>
+          </div>
+
+          <div class="detail-actions">
+            <button id="moveUpBtn" ${activeIndex === 0 ? "disabled" : ""} title="Move earlier">&uarr;</button>
+            <button id="moveDownBtn" ${activeIndex === events.length - 1 ? "disabled" : ""} title="Move later">&darr;</button>
+            <button id="editCurrentBtn">Edit Event</button>
+            <button class="primary" id="openScriptBtn">View Script</button>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <h3>How the Event Goes</h3>
+          <div class="flow-text">${escapeHtml(active.flow || "No blocking details added yet.")}</div>
+        </div>
+
+        <div class="section-block">
+          <h3>Members &amp; Roles (${active.members ? active.members.length : 0})</h3>
+          <div class="members-grid">${membersHtml}</div>
+        </div>
+      `;
+
+      document.getElementById("openScriptBtn").addEventListener("click", () => openScriptModal(active));
+      document.getElementById("editCurrentBtn").addEventListener("click", () => openEditor(active.id));
+      document.getElementById("moveUpBtn").addEventListener("click", () => moveEvent(activeIndex, -1));
+      document.getElementById("moveDownBtn").addEventListener("click", () => moveEvent(activeIndex, 1));
+    }
+
+    async function moveEvent(index, direction) {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= events.length) return;
+      const temp = events[index];
+      events[index] = events[targetIndex];
+      events[targetIndex] = temp;
+      render();
+      await persistChanges("Order updated");
+    }
+
+    // Script Modal Logic
+    function openScriptModal(ev) {
+      scriptModalTitle.textContent = `${ev.label} — ${ev.title} (Script)`;
+      scriptContent.textContent = ev.script || "No script has been added for this event yet.";
+      scriptModal.classList.add("open");
+
+      const idx = events.findIndex(e => e.id === ev.id);
+      document.getElementById("prevScriptBtn").disabled = idx <= 0;
+      document.getElementById("nextScriptBtn").disabled = idx >= events.length - 1;
+    }
+
+    document.getElementById("closeScriptModalBtn").addEventListener("click", () => {
+      scriptModal.classList.remove("open");
+    });
+
+    document.getElementById("prevScriptBtn").addEventListener("click", () => {
+      const idx = events.findIndex(e => e.id === selectedEventId);
+      if (idx > 0) {
+        selectedEventId = events[idx - 1].id;
+        render();
+        openScriptModal(events[idx - 1]);
+      }
+    });
+
+    document.getElementById("nextScriptBtn").addEventListener("click", () => {
+      const idx = events.findIndex(e => e.id === selectedEventId);
+      if (idx < events.length - 1) {
+        selectedEventId = events[idx + 1].id;
+        render();
+        openScriptModal(events[idx + 1]);
+      }
+    });
+
+    document.getElementById("copyScriptBtn").addEventListener("click", () => {
+      navigator.clipboard.writeText(scriptContent.textContent);
+      showToast("Script copied to clipboard");
+    });
+
+    // Editor Modal Logic
+    function addMemberEditorRow(member = { type: "Cast", role: "", name: "", note: "" }) {
+      const row = document.createElement("div");
+      row.className = "member-editor-row";
+      row.innerHTML = `
+        <select class="m-type">
+          <option value="Cast" ${member.type === "Cast" ? "selected" : ""}>Cast</option>
+          <option value="Crew" ${member.type === "Crew" ? "selected" : ""}>Crew</option>
+        </select>
+        <input type="text" class="m-role" placeholder="Role (e.g. Director)" value="${escapeAttr(member.role)}" />
+        <input type="text" class="m-name" placeholder="Member Name" value="${escapeAttr(member.name)}" />
+        <input type="text" class="m-note" placeholder="Notes (optional)" value="${escapeAttr(member.note || "")}" />
+        <button type="button" class="danger remove-member-btn" style="padding: 7px 10px;">&times;</button>
+      `;
+      row.querySelector(".remove-member-btn").addEventListener("click", () => row.remove());
+      membersEditorContainer.appendChild(row);
+    }
+
+    function openEditor(id) {
+      editingEventId = id;
+      membersEditorContainer.innerHTML = "";
+      const deleteBtn = document.getElementById("deleteEventBtn");
+
+      if (id) {
+        const ev = events.find(e => e.id === id);
+        editorModalTitle.textContent = `Edit: ${ev.title}`;
+        document.getElementById("fLabel").value = ev.label || "";
+        document.getElementById("fLocation").value = ev.location || "";
+        document.getElementById("fTitle").value = ev.title || "";
+        document.getElementById("fCamera").value = ev.camera || "";
+        document.getElementById("fFlow").value = ev.flow || "";
+        document.getElementById("fScript").value = ev.script || "";
+        (ev.members || []).forEach(m => addMemberEditorRow(m));
+        deleteBtn.style.visibility = "visible";
+      } else {
+        editorModalTitle.textContent = "Add New Event";
+        const nextNum = String(events.length + 1).padStart(2, "0");
+        document.getElementById("fLabel").value = `Event ${nextNum}`;
+        document.getElementById("fLocation").value = "";
+        document.getElementById("fTitle").value = "";
+        document.getElementById("fCamera").value = "";
+        document.getElementById("fFlow").value = "";
+        document.getElementById("fScript").value = "";
+        addMemberEditorRow({ type: "Cast", role: "", name: "", note: "" });
+        addMemberEditorRow({ type: "Crew", role: "Director", name: "", note: "" });
+        deleteBtn.style.visibility = "hidden";
+      }
+
+      editorModal.classList.add("open");
+    }
+
+    document.getElementById("addEventBtn").addEventListener("click", () => openEditor(null));
+    document.getElementById("addMemberRowBtn").addEventListener("click", () => addMemberEditorRow());
+    document.getElementById("closeEditorModalBtn").addEventListener("click", () => editorModal.classList.remove("open"));
+    document.getElementById("cancelEditorBtn").addEventListener("click", () => editorModal.classList.remove("open"));
+
+    document.getElementById("eventForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const memberRows = Array.from(membersEditorContainer.querySelectorAll(".member-editor-row"));
+      const members = memberRows
+        .map(row => ({
+          type: row.querySelector(".m-type").value,
+          role: row.querySelector(".m-role").value.trim(),
+          name: row.querySelector(".m-name").value.trim(),
+          note: row.querySelector(".m-note").value.trim()
+        }))
+        .filter(m => m.role || m.name);
+
+      const isNew = !editingEventId;
+      const updatedData = {
+        id: editingEventId || "evt-" + Date.now(),
+        label: document.getElementById("fLabel").value.trim(),
+        location: document.getElementById("fLocation").value.trim(),
+        title: document.getElementById("fTitle").value.trim(),
+        camera: document.getElementById("fCamera").value.trim(),
+        flow: document.getElementById("fFlow").value.trim(),
+        members,
+        script: document.getElementById("fScript").value
+      };
+
+      if (editingEventId) {
+        const idx = events.findIndex(ev => ev.id === editingEventId);
+        events[idx] = updatedData;
+      } else {
+        events.push(updatedData);
+      }
+
+      selectedEventId = updatedData.id;
+      editorModal.classList.remove("open");
+      render();
+      await persistChanges(isNew ? "Event added" : "Event updated");
+    });
+
+    document.getElementById("deleteEventBtn").addEventListener("click", async () => {
+      if (!editingEventId) return;
+      if (!confirm("Delete this event from the timeline?")) return;
+      events = events.filter(ev => ev.id !== editingEventId);
+      selectedEventId = events[0]?.id || null;
+      editorModal.classList.remove("open");
+      render();
+      await persistChanges("Event deleted");
+    });
+
+    [scriptModal, editorModal].forEach(modal => {
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.classList.remove("open");
+      });
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/"/g, "&quot;");
+    }
+
+    function loadLocalCache() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed;
+        } catch {}
+      }
+      return defaultEvents;
+    }
+
+    // Initialize local data first, then connect Firebase Realtime Database if configured
+    (function init() {
+      events = loadLocalCache();
+      selectedEventId = events[0]?.id || null;
+      render();
+
+      const hasRealConfig =
+        firebaseConfig.apiKey &&
+        !firebaseConfig.apiKey.startsWith("YOUR_") &&
+        firebaseConfig.databaseURL &&
+        !firebaseConfig.databaseURL.includes("YOUR_PROJECT");
+
+      if (!hasRealConfig) {
+        setSyncIndicator("local", "Local Mode (Add Firebase config)");
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        dbRef = ref(db, `filmTimelines/${PROJECT_ID}`);
+        firebaseEnabled = true;
+        setSyncIndicator("online", "Connecting to Firebase...");
+
+        onValue(dbRef, (snapshot) => {
+          if (suppressNextRemoteRender) {
+            suppressNextRemoteRender = false;
+            return;
+          }
+
+          const val = snapshot.val();
+          if (val && Array.isArray(val.events)) {
+            events = val.events;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+            render();
+            setSyncIndicator("online", "Synced to Firebase");
+          } else {
+            // Seed Firebase once if the node is empty
+            set(dbRef, {
+              updatedAt: new Date().toISOString(),
+              events: events
+            }).then(() => {
+              setSyncIndicator("online", "Synced to Firebase");
+            });
+          }
+        }, (err) => {
+          console.error("Firebase listener error:", err);
+          setSyncIndicator("local", "Firebase offline / rules blocked");
+        });
+      } catch (err) {
+        console.error("Firebase init failed:", err);
+        setSyncIndicator("local", "Firebase init failed — Local Mode");
+      }
+    })();
+  </script>
+</body>
+</html>
